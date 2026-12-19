@@ -63,7 +63,9 @@ export function useAuth() {
         method: "POST",
         credentials: "include",
       });
-      setUser(null);
+      // Vide tout le cache : le prochain compte ne doit voir ni l'utilisateur
+      // ni les données du précédent.
+      queryClient.clear();
       router.push("/login");
       router.refresh();
     } catch (err) {
