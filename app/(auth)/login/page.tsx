@@ -30,6 +30,12 @@ export default function LoginPage() {
   const queryClient = useQueryClient();
 
   useEffect(() => {
+    // Lien de récupération envoyé sans adresse de retour (ex. depuis le tableau
+    // de bord Supabase) : il arrive sur l'URL du site puis ici, jetons dans le hash.
+    if (new URLSearchParams(window.location.hash.replace(/^#/, "")).get("type") === "recovery") {
+      window.location.replace(`/reset-password${window.location.hash}`);
+      return;
+    }
     const ssoError = new URLSearchParams(window.location.search).get("sso_error");
     if (ssoError) {
       setError(SSO_ERRORS[ssoError] || `Connexion SSO impossible : ${ssoError}`);
