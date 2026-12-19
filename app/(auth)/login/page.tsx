@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [ssoLoading, setSsoLoading] = useState(false);
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     const ssoError = new URLSearchParams(window.location.search).get("sso_error");
@@ -63,7 +65,10 @@ export default function LoginPage() {
 
       if (error) throw error;
 
-      // Redirect to dashboard on successful login
+      // Le cache peut encore contenir « pas d'utilisateur » (déconnexion
+      // récente) : on repart de zéro pour que le tableau de bord recharge
+      // le profil et les organisations du compte connecté.
+      queryClient.clear();
       router.push("/dashboard");
       router.refresh();
     } catch (err: any) {
