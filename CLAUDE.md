@@ -47,6 +47,10 @@ Vocabulaire et fiabilisation des transcripts (`lib/soutenance/glossary.ts`, `lib
 
 MCP : les jetons d'accès sont dans Agents & IA › MCP (`/dashboard/agents/mcp`, l'ancienne adresse `/dashboard/settings/tokens` redirige) avec, par consultation, l'interrupteur `rfps.mcp_enabled` (réglé par les administrateurs de l'organisation via `PATCH /api/rfps/[rfpId]`) ; le dispatcher `app/api/mcp/route.ts` refuse tout outil qui nomme une consultation retirée, et `get_rfps` ne les liste pas.
 
+### SSO Zitadel
+
+Fournisseur OIDC personnalisé de Supabase Auth (`custom:zitadel`, créé dans le tableau de bord Supabase › Authentication › Providers, flux PKCE). Bouton sur `/login` si `NEXT_PUBLIC_SSO_ENABLED=true` (libellé `NEXT_PUBLIC_SSO_LABEL`, identifiant `NEXT_PUBLIC_SSO_PROVIDER`). Retour sur `app/auth/callback/route.ts` (à autoriser dans Supabase › URL Configuration) : échange du code puis `provisionSsoUser` (`lib/auth/provision-sso-user.ts`) crée le profil `users` et, à la première connexion, rattache à l'organisation dont `organizations.zitadel_org_id` = claim `urn:zitadel:iam:user:resourceowner:id`, sinon dont `sso_email_domains` contient le domaine de l'email (migration `20261219_sso_zitadel.sql`). Rôle tiré des rôles de projet Zitadel `admin` / `evaluator` / `viewer` (défaut `evaluator`), resynchronisé à chaque connexion dans l'organisation liée. Sans organisation trouvée : déconnexion et `/login?sso_error=no_organization`.
+
 ### Keep-alive Supabase (anti-suspension)
 
 La fonction `health-check` (voir `supabase/functions/health-check`) fait un ping léger sur la table `rfps` pour maintenir l'activité du projet Supabase et éviter la mise en pause automatique après 7 jours d'inactivité (limite du plan gratuit).

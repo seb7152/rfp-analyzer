@@ -1,19 +1,54 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SSO_PROVIDER, safeNextPath } from "@/lib/auth/zitadel";
+
+const SSO_ENABLED = process.env.NEXT_PUBLIC_SSO_ENABLED === "true";
+const SSO_LABEL = process.env.NEXT_PUBLIC_SSO_LABEL || "Continuer avec le SSO";
+
+const SSO_ERRORS: Record<string, string> = {
+  no_organization:
+    "Votre compte SSO n'est rattaché à aucune organisation RFP Analyzer. Contactez votre administrateur.",
+  no_email: "Le fournisseur SSO n'a pas transmis d'adresse email.",
+  missing_code: "La connexion SSO a été interrompue. Réessayez.",
+};
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [ssoLoading, setSsoLoading] = useState(false);
   const router = useRouter();
+
+  useEffect(() => {
+    const ssoError = new URLSearchParams(window.location.search).get("sso_error");
+    if (ssoError) {
+      setError(SSO_ERRORS[ssoError] || `Connexion SSO impossible : ${ssoError}`);
+    }
+  }, []);
+
+  const handleSso = async () => {
+    setError(null);
+    setSsoLoading(true);
+    const next = safeNextPath(new URLSearchParams(window.location.search).get("next"));
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: SSO_PROVIDER as any,
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
+      },
+    });
+    if (error) {
+      setError(error.message || "Connexion SSO impossible");
+      setSsoLoading(false);
+    }
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,6 +84,29 @@ export default function LoginPage() {
         </div>
 
         <div className="mt-8 bg-white dark:bg-gray-800 py-8 px-6 shadow sm:rounded-lg">
+          {SSO_ENABLED && (
+            <div className="mb-6 space-y-6">
+              <Button
+                type="button"
+                className="w-full"
+                onClick={handleSso}
+                disabled={ssoLoading || loading}
+              >
+                {ssoLoading ? "Redirection..." : SSO_LABEL}
+              </Button>
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full border-t border-gray-300 dark:border-gray-600" />
+                </div>
+                <div className="relative flex justify-center text-sm">
+                  <span className="bg-white dark:bg-gray-800 px-2 text-gray-500">
+                    ou avec votre mot de passe
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+
           <form onSubmit={handleLogin} className="space-y-6">
             <div className="space-y-2">
               <Label htmlFor="email">Adresse email</Label>
@@ -96,7 +154,7 @@ export default function LoginPage() {
               </div>
             )}
 
-            <Button type="submit" className="w-full" disabled={loading}>
+            <Button type="submit" className="w-full" disabled={loading || ssoLoading}>
               {loading ? "Connexion en cours..." : "Se connecter"}
             </Button>
           </form>
