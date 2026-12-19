@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
-import { Building2, KeyRound, LogOut, Moon, Sun } from "lucide-react";
+import { Building2, KeyRound, LogOut, Moon, Sun, User } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import {
   DropdownMenu,
@@ -50,8 +50,8 @@ export function Avatar({
 }
 
 /**
- * The signed-in user, at the bottom of every sidebar: organisations, access
- * tokens, theme, sign out.
+ * The signed-in user, at the bottom of every sidebar: organisations, account,
+ * access tokens, theme, sign out.
  */
 export function UserMenu({ collapsed = false }: { collapsed?: boolean }) {
   const { user, isLoading, logout } = useAuth();
@@ -99,6 +99,12 @@ export function UserMenu({ collapsed = false }: { collapsed?: boolean }) {
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href="/dashboard/account" className="gap-2">
+            <User className="h-4 w-4 text-muted-foreground" />
+            Mon compte
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/dashboard/agents/mcp" className="gap-2">
             <KeyRound className="h-4 w-4 text-muted-foreground" />
